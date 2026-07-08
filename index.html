@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#C8A882">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="咕噜">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>咕噜 - 会说话的桌面宠物</title>
+<style>
+/* ============ CSS VARIABLES ============ */
+:root {
+  --bear-brown: #C8A882;
+  --bear-brown-dark: #A0845C;
+  --bear-brown-light: #E8D5C0;
+  --bear-belly: #F5EDE4;
+  --bear-eye: #2C1810;
+  --bear-nose: #3D2B1F;
+  --bear-paw: #B8956E;
+  --bear-inner-ear: #E0C0A8;
+  --bg: #FFF8F0;
+  --bg-card: #FFFFFF;
+  --text: #3D2C2C;
+  --text-secondary: #8B7355;
+  --text-muted: #B8A898;
+  --accent: #C8A882;
+  --accent-light: #F5E6D3;
+  --border: #E8D5C0;
+  --shadow: 0 2px 16px rgba(100, 70, 40, 0.08);
+  --shadow-lg: 0 8px 32px rgba(100, 70, 40, 0.15);
+  --bubble-bear: #F5EDE4;
+  --bubble-user: #E8D5C0;
+  --radius: 12px;
+  --radius-lg: 18px;
+}
+
+/* ============ RESET ============ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body { min-height: 100dvh; position: relative; }
+
+/* ============ PET STAGE ============ */
+#pet-stage {
+  position: fixed; inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, #FFF8F0 0%, #F5EDE4 60%, #E8D5C0 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+#pet-stage::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 20% 80%, rgba(200,168,130,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(200,168,130,0.06) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(200,168,130,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ============ BEAR CONTAINER ============ */
+#bear-container {
+  position: absolute;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+#bear-container:active { transform: translateX(-50%) scale(0.95); }
+#bear-container.is-tapping { bottom: 38%; transition: bottom 0.8s ease-in-out; }
+
+/* ============ BEAR ============ */
+#bear {
+  position: relative;
+  width: 150px; height: 210px;
+  pointer-events: none;
+}
+
+/* Tail */
+.bear-tail {
+  position: absolute;
+  width: 22px; height: 22px;
+  background: var(--bear-brown);
+  border-radius: 50%;
+  right: -4px; top: 115px;
+  z-index: 0;
+  box-shadow: 0 0 0 4px rgba(200,168,130,0.2), 0 0 0 8px rgba(200,168,130,0.08);
+}
+
+/* Body */
+.bear-body {
+  position: absolute;
+  width: 120px; height: 135px;
+  background: linear-gradient(175deg, var(--bear-brown) 0%, #B8956E 60%, var(--bear-brown-dark) 100%);
+  border-radius: 60px 60px 50px 50px / 68px 68px 50px 50px;
+  left: 50%; top: 45px;
+  transform: translateX(-50%);
+  z-index: 1;
+  box-shadow:
+    inset 0 -15px 25px rgba(0,0,0,0.08),
+    inset 0 10px 20px rgba(255,255,255,0.1),
+    0 0 0 6px rgba(200,168,130,0.2),
+    0 0 0 12px rgba(200,168,130,0.07);
+}
+
+/* Belly */
+.bear-belly {
+  position: absolute;
+  width: 68px; height: 72px;
+  background: radial-gradient(ellipse, #FFF 0%, var(--bear-belly) 60%, rgba(200,168,130,0.2) 100%);
+  border-radius: 50%;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -40%);
+  box-shadow: inset 0 -8px 16px rgba(200,168,130,0.25);
+}
+
+/* Paws */
+.bear-paw-left, .bear-paw-right {
+  position: absolute;
+  width: 36px; height: 28px;
+  background: var(--bear-brown-dark);
+  border-radius: 18px 18px 14px 14px / 16px 16px 12px 12px;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+.bear-paw-left { left: 8px; top: 138px; transform: rotate(8deg); }
+.bear-paw-right { right: 8px; top: 138px; transform: rotate(-8deg); }
+.bear-paw-left::after, .bear-paw-right::after {
+  content: '';
+  position: absolute;
+  width: 12px; height: 10px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 50%;
+  bottom: 4px; left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Head */
+.bear-head {
+  position: absolute;
+  width: 80px; height: 80px;
+  background: linear-gradient(170deg, var(--bear-brown) 0%, #B8956E 100%);
+  border-radius: 50%;
+  left: 50%; top: 4px;
+  transform: translateX(-50%);
+  z-index: 3;
+  box-shadow:
+    inset 0 -6px 12px rgba(0,0,0,0.06),
+    inset 0 6px 10px rgba(255,255,255,0.1),
+    0 0 0 5px rgba(200,168,130,0.18),
+    0 0 0 10px rgba(200,168,130,0.06);
+}
+
+/* Ears */
+.bear-ear-left, .bear-ear-right {
+  position: absolute;
+  width: 24px; height: 24px;
+  background: var(--bear-brown-dark);
+  border-radius: 50%;
+  z-index: -1;
+}
+.bear-ear-left { left: -4px; top: -2px; }
+.bear-ear-right { right: -4px; top: -2px; }
+.bear-ear-left::after, .bear-ear-right::after {
+  content: '';
+  position: absolute;
+  width: 13px; height: 13px;
+  background: var(--bear-inner-ear);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Eyes */
+.bear-eye-left, .bear-eye-right {
+  position: absolute;
+  width: 10px; height: 13px;
+  background: var(--bear-eye);
+  border-radius: 50%;
+  top: 28px;
+  z-index: 1;
+}
+.bear-eye-left { left: 18px; }
+.bear-eye-right { right: 18px; }
+.bear-eye-left::after, .bear-eye-right::after {
+  content: '';
+  position: absolute;
+  width: 3px; height: 3px;
+  background: #FFF;
+  border-radius: 50%;
+  top: 3px; left: 3px;
+}
+
+/* Nose */
+.bear-nose {
+  position: absolute;
+  width: 14px; height: 10px;
+  background: var(--bear-nose);
+  border-radius: 7px 7px 5px 5px / 7px 7px 4px 4px;
+  top: 44px;
+  left: 50%; transform: translateX(-50%);
+  z-index: 1;
+}
+
+/* Mouth */
+.bear-mouth {
+  position: absolute;
+  width: 18px; height: 8px;
+  border-bottom: 2px solid var(--bear-nose);
+  border-radius: 0 0 50% 50%;
+  top: 56px;
+  left: 50%; transform: translateX(-50%);
+  z-index: 1;
+}
+
+/* ============ SPEECH BUBBLE ============ */
+#speech-bubble {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 14px;
+  background: #FFF;
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 260px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  z-index: 10;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -8px; left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 8px solid #FFF;
+}
+#speech-bubble.show {
+  opacity: 1;
+  animation: bubble-in 0.3s ease;
+}
+
+/* ============ NAP ZZZ ============ */
+#nap-zzz {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--accent);
+}
+#nap-zzz.show { opacity: 1; }
+#nap-zzz span {
+  animation: zzz-float 2s ease-in-out infinite;
+}
+#nap-zzz span:nth-child(2) { animation-delay: 0.3s; }
+#nap-zzz span:nth-child(3) { animation-delay: 0.6s; }
+
+/* ============ THINKING DOTS ============ */
+#thinking-dots {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 10px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+#thinking-dots.show { opacity: 1; }
+#thinking-dots span {
+  width: 8px; height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: dot-bounce 0.6s ease-in-out infinite;
+}
+#thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+#thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+/* ============ ANIMATIONS ============ */
+@keyframes bear-roll {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(24px) rotate(2deg); }
+  75% { transform: translateX(-24px) rotate(-2deg); }
+}
+@keyframes bear-breathe {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(0.97, 1.03); }
+}
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.08); }
+}
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.9); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes zzz-float {
+  0%, 100% { opacity: 0; transform: translateY(0); }
+  30% { opacity: 0.7; }
+  60% { opacity: 0.3; transform: translateY(-18px); }
+}
+@keyframes dot-bounce {
+  0%, 100% { transform: translateY(0); opacity: 0.3; }
+  50% { transform: translateY(-6px); opacity: 1; }
+}
+@keyframes paw-wave {
+  0%, 100% { transform: rotate(-8deg) translateY(0); }
+  30% { transform: rotate(-35deg) translateY(-12px); }
+  60% { transform: rotate(-5deg) translateY(-6px); }
+}
+@keyframes bear-sleep {
+  0%, 100% { transform: translateX(-50%) scale(1.06, 0.9); }
+  50% { transform: translateX(-50%) scale(1.08, 0.88); }
+}
+@keyframes bear-tap {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  15% { transform: translateX(-50%) translateY(-18px) scale(1.04); }
+  30% { transform: translateX(-50%) translateY(0) scale(0.97); }
+  45% { transform: translateX(-50%) translateY(-10px) scale(1.02); }
+  60% { transform: translateX(-50%) translateY(0); }
+}
+@keyframes bear-spin {
+  0% { transform: translateX(-50%) rotate(0deg); }
+  25% { transform: translateX(-50%) rotate(120deg); }
+  50% { transform: translateX(-50%) rotate(240deg); }
+  75% { transform: translateX(-50%) rotate(300deg); }
+  100% { transform: translateX(-50%) rotate(360deg); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+@keyframes float-particle {
+  0%, 100% { transform: translateY(0) translateX(0); opacity: 0; }
+  20% { opacity: 0.5; }
+  80% { opacity: 0.2; }
+  100% { transform: translateY(-80px) translateX(20px); opacity: 0; }
+}
+
+/* Behavior animation classes */
+#bear-container.rolling #bear { animation: bear-roll 8s ease-in-out infinite; }
+.bear-body { animation: bear-breathe 4s ease-in-out infinite; }
+.bear-eye-left, .bear-eye-right { animation: blink 4s ease-in-out infinite; }
+.bear-eye-right { animation-delay: 0.15s; }
+
+#bear-container.is-napping #bear { animation: none; }
+#bear-container.is-napping .bear-body { animation: bear-sleep 4s ease-in-out infinite; }
+#bear-container.is-napping .bear-eye-left,
+#bear-container.is-napping .bear-eye-right {
+  height: 2px; width: 12px; border-radius: 1px;
+  background: var(--bear-eye);
+  margin-top: 4px;
+  animation: none;
+}
+#bear-container.is-napping .bear-eye-left::after,
+#bear-container.is-napping .bear-eye-right::after { display: none; }
+#bear-container.is-napping .bear-mouth {
+  width: 8px; height: 6px;
+  border: none;
+  background: var(--bear-nose);
+  border-radius: 50%;
+  top: 55px;
+}
+
+#bear-container.is-chasing-tail #bear { animation: bear-spin 1.5s linear infinite; }
+#bear-container.is-chasing-tail .bear-body { animation: none; }
+
+#bear-container.is-waving .bear-paw-right { animation: paw-wave 0.5s ease-in-out 3; }
+
+#bear-container.is-tapping #bear { animation: bear-tap 1s ease-in-out 3; }
+
+/* ============ CHAT OVERLAY ============ */
+#chat-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.25);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+#chat-overlay.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+#chat-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 72dvh;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+}
+#chat-overlay.open #chat-panel { transform: translateY(0); }
+
+#chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#chat-header span {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+#chat-header span::before {
+  content: '🐻 ';
+  font-size: 20px;
+}
+#chat-close {
+  width: 32px; height: 32px;
+  border: none; background: none;
+  font-size: 18px; color: var(--text-muted);
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s ease;
+}
+#chat-close:active { background: var(--accent-light); }
+
+#chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overscroll-behavior-y: contain;
+}
+#chat-messages::-webkit-scrollbar { width: 4px; }
+#chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.chat-msg {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: break-word;
+  animation: bubble-in 0.25s ease;
+}
+.chat-msg.user {
+  align-self: flex-end;
+  background: var(--bubble-user);
+  color: var(--text);
+  border-bottom-right-radius: 6px;
+}
+.chat-msg.assistant {
+  align-self: flex-start;
+  background: var(--bubble-bear);
+  color: var(--text);
+  border-bottom-left-radius: 6px;
+}
+.chat-msg-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-align: right;
+}
+
+.empty-chat {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ============ CHAT INPUT ============ */
+#chat-input-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 0 0 var(--radius-lg) 0;
+  flex-shrink: 0;
+}
+#voice-btn {
+  width: 38px; height: 38px;
+  border: none; border-radius: 50%;
+  background: var(--accent-light);
+  font-size: 18px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+#voice-btn:active { background: var(--accent); transform: scale(0.92); }
+#voice-btn.recording {
+  background: #FF6B6B;
+  animation: recording-pulse 0.8s ease-in-out infinite;
+}
+@keyframes recording-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,107,107,0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(255,107,107,0); }
+}
+#chat-input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-size: 15px;
+  background: #FFF;
+  color: var(--text);
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s ease;
+}
+#chat-input:focus { border-color: var(--accent); }
+#chat-input::placeholder { color: var(--text-muted); }
+#send-btn {
+  padding: 9px 18px;
+  border: none; border-radius: 20px;
+  background: var(--accent);
+  color: #FFF;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, transform 0.15s ease;
+  font-family: inherit;
+}
+#send-btn:active { background: var(--bear-brown-dark); transform: scale(0.95); }
+#send-btn:disabled { opacity: 0.5; pointer-events: none; }
+
+/* ============ SETTINGS ============ */
+#settings-toggle {
+  position: fixed;
+  top: 16px; right: 16px;
+  width: 36px; height: 36px;
+  border: none; border-radius: 50%;
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(8px);
+  font-size: 18px;
+  cursor: pointer;
+  z-index: 50;
+  box-shadow: var(--shadow);
+  transition: transform 0.3s ease;
+}
+#settings-toggle:active { transform: scale(0.9); }
+
+#settings-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+#settings-overlay.open { opacity: 1; pointer-events: auto; }
+#settings-panel {
+  width: 90%;
+  max-width: 360px;
+  background: #FFF;
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-lg);
+}
+#settings-panel h3 {
+  font-size: 18px;
+  margin-bottom: 20px;
+  text-align: center;
+  color: var(--text);
+}
+#settings-panel label {
+  display: block;
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+#settings-panel input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 15px;
+  outline: none;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color 0.15s ease;
+}
+#settings-panel input:focus { border-color: var(--accent); }
+.settings-btns { display: flex; gap: 10px; margin-top: 20px; }
+.btn-primary, .btn-danger {
+  flex: 1;
+  padding: 11px 16px;
+  border: none; border-radius: var(--radius);
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btn-primary { background: var(--accent); color: #FFF; }
+.btn-danger { background: #FFF; color: #E88B8B; border: 1px solid #E8C8C8; }
+.btn-primary:active, .btn-danger:active { transform: scale(0.96); }
+
+/* ============ TOAST ============ */
+#toast {
+  position: fixed;
+  bottom: 30px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(60, 40, 30, 0.88);
+  color: #FFF;
+  padding: 10px 22px;
+  border-radius: 20px;
+  font-size: 13px;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+#toast.show { opacity: 1; animation: toast-in 0.25s ease; }
+
+/* ============ INSTALL BANNER ============ */
+#install-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: var(--accent);
+  color: #FFF;
+  padding: 12px 18px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 90;
+  font-size: 14px;
+  font-weight: 500;
+}
+#install-banner.show { display: flex; }
+#install-btn {
+  padding: 7px 16px;
+  border: 1.5px solid #FFF;
+  border-radius: 16px;
+  background: transparent;
+  color: #FFF;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+/* ============ MOBILE ============ */
+@media (max-width: 480px) {
+  #bear-container {
+    bottom: 18%;
+    transform: translateX(-50%) scale(0.85);
+  }
+  #bear-container:active { transform: translateX(-50%) scale(0.80); }
+  #bear-container.is-tapping { bottom: 34%; }
+  #chat-panel { max-height: 80dvh; }
+  #chat-messages { padding: 12px; gap: 10px; }
+  .chat-msg { max-width: 88%; font-size: 13px; padding: 8px 12px; }
+  #chat-input { font-size: 14px; padding: 8px 14px; }
+  #speech-bubble { max-width: 220px; font-size: 13px; padding: 8px 14px; }
+  #settings-panel { width: 94%; padding: 20px 16px; }
+}
+
+@media (min-width: 721px) {
+  #bear-container { bottom: 20%; }
+  #chat-panel { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============ PET STAGE ============ -->
+<div id="pet-stage">
+  <div id="bear-container" class="rolling" title="戳戳咕噜">
+    <div id="speech-bubble"></div>
+    <div id="thinking-dots"><span></span><span></span><span></span></div>
+    <div id="nap-zzz"><span>Z</span><span>z</span><span>z</span></div>
+    <div id="bear">
+      <div class="bear-tail"></div>
+      <div class="bear-body">
+        <div class="bear-belly"></div>
+      </div>
+      <div class="bear-head">
+        <div class="bear-ear-left"></div>
+        <div class="bear-ear-right"></div>
+        <div class="bear-eye-left"></div>
+        <div class="bear-eye-right"></div>
+        <div class="bear-nose"></div>
+        <div class="bear-mouth"></div>
+      </div>
+      <div class="bear-paw-left"></div>
+      <div class="bear-paw-right"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHAT OVERLAY ============ -->
+<div id="chat-overlay">
+  <div id="chat-panel">
+    <div id="chat-header">
+      <span>咕噜</span>
+      <button id="chat-close" aria-label="关闭">✕</button>
+    </div>
+    <div id="chat-messages"></div>
+    <div id="chat-input-area">
+      <button id="voice-btn" title="语音输入">🎤</button>
+      <input type="text" id="chat-input" placeholder="和咕噜说说话吧..." autocomplete="off">
+      <button id="send-btn">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<button id="settings-toggle" title="设置">⚙</button>
+<div id="settings-overlay">
+  <div id="settings-panel">
+    <h3>咕噜设置</h3>
+    <label>咕噜怎么称呼你？
+      <input type="text" id="setting-nickname" maxlength="12" placeholder="两脚兽">
+    </label>
+    <label>咕噜的名字？
+      <input type="text" id="setting-petname" maxlength="10" placeholder="咕噜">
+    </label>
+    <label>DeepSeek API Key
+      <input type="password" id="setting-apikey" placeholder="sk-...">
+    </label>
+    <div class="settings-btns">
+      <button class="btn-danger" id="settings-clear">清除聊天记录</button>
+      <button class="btn-primary" id="settings-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOAST ============ -->
+<div id="toast"></div>
+
+<!-- ============ INSTALL BANNER ============ -->
+<div id="install-banner">
+  <span>把咕噜装进口袋 🐻</span>
+  <button id="install-btn">安装</button>
+</div>
+
+<script>
+// ============ CONSTANTS ============
+var STORAGE_KEY = 'gulu-data';
+var API_URL = 'https://api.deepseek.com/v1/chat/completions';
+var IDLE_TIMEOUT_SEC = 7200;
+
+// ============ STATE ============
+var appData = null;
+var lastInteraction = Date.now();
+var behaviorTimer = null;
+var behaviorEndTimer = null;
+var currentBehavior = 'idle';
+var isThinking = false;
+var deferredPrompt = null;
+
+// ============ DOM REFS ============
+var bearContainer = document.getElementById('bear-container');
+var speechBubble = document.getElementById('speech-bubble');
+var thinkingDots = document.getElementById('thinking-dots');
+var napZzz = document.getElementById('nap-zzz');
+var chatOverlay = document.getElementById('chat-overlay');
+var chatMessages = document.getElementById('chat-messages');
+var chatInput = document.getElementById('chat-input');
+var sendBtn = document.getElementById('send-btn');
+var voiceBtn = document.getElementById('voice-btn');
+var settingsToggle = document.getElementById('settings-toggle');
+var settingsOverlay = document.getElementById('settings-overlay');
+var settingNickname = document.getElementById('setting-nickname');
+var settingPetname = document.getElementById('setting-petname');
+var settingApikey = document.getElementById('setting-apikey');
+var installBanner = document.getElementById('install-banner');
+var installBtn = document.getElementById('install-btn');
+var toastEl = document.getElementById('toast');
+
+// ============ STORAGE ============
+function getDefaultSchema() {
+  return {
+    version: 1,
+    messages: [],
+    settings: {
+      userNickname: '两脚兽',
+      petName: '咕噜',
+      apiKey: '',
+      apiUrl: 'https://api.deepseek.com/v1/chat/completions',
+      firstVisit: Date.now()
+    }
+  };
+}
+
+function loadData() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultSchema();
+    var data = JSON.parse(raw);
+    if (!data.messages) data.messages = [];
+    if (!data.settings) data.settings = getDefaultSchema().settings;
+    return data;
+  } catch(e) {
+    return getDefaultSchema();
+  }
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+  } catch(e) {
+    if (appData.messages.length > 60) {
+      appData.messages = appData.messages.slice(-40);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch(e2) {}
+    }
+    toast('存储空间不足，已清理旧消息');
+  }
+}
+
+// ============ TOAST ============
+var toastTimeout = null;
+function toast(msg) {
+  if (toastTimeout) clearTimeout(toastTimeout);
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  toastTimeout = setTimeout(function() { toastEl.classList.remove('show'); }, 2000);
+}
+
+// ============ BEHAVIOR STATE MACHINE ============
+function recordInteraction() {
+  lastInteraction = Date.now();
+}
+
+function clearBehaviors() {
+  var cls = bearContainer.className;
+  bearContainer.className = cls.replace(/is-\S+/g, '').trim();
+  napZzz.classList.remove('show');
+}
+
+function setBehavior(name) {
+  clearBehaviors();
+  currentBehavior = name;
+  bearContainer.classList.add('is-' + name);
+}
+
+function showSpeech(text, duration) {
+  speechBubble.textContent = text;
+  speechBubble.classList.add('show');
+  if (duration) {
+    setTimeout(function() { speechBubble.classList.remove('show'); }, duration);
+  }
+}
+
+function triggerNap() {
+  setBehavior('napping');
+  napZzz.classList.add('show');
+  behaviorEndTimer = setTimeout(function() {
+    napZzz.classList.remove('show');
+    backToRolling();
+  }, 8000 + Math.random() * 10000);
+}
+
+function triggerTailChase() {
+  setBehavior('chasing-tail');
+  behaviorEndTimer = setTimeout(function() {
+    backToRolling();
+  }, 3000 + Math.random() * 3000);
+}
+
+function triggerWave() {
+  setBehavior('waving');
+  behaviorEndTimer = setTimeout(function() {
+    backToRolling();
+  }, 2500);
+}
+
+function triggerTap() {
+  bearContainer.classList.add('is-tapping');
+  setBehavior('tapping');
+  behaviorEndTimer = setTimeout(function() {
+    showSpeech('嗷？' + appData.settings.userNickname + '你还在吗？', 4000);
+    bearContainer.classList.remove('is-tapping');
+    backToRolling();
+  }, 3000);
+}
+
+function backToRolling() {
+  clearBehaviors();
+  currentBehavior = 'idle';
+  bearContainer.classList.add('rolling');
+  scheduleBehavior();
+}
+
+function executeBehavior() {
+  var idleSec = (Date.now() - lastInteraction) / 1000;
+
+  if (idleSec >= IDLE_TIMEOUT_SEC && currentBehavior !== 'tapping') {
+    triggerTap();
+    return;
+  }
+
+  var roll = Math.random();
+  if (roll < 0.2) { triggerNap(); }
+  else if (roll < 0.3) { triggerTailChase(); }
+  else if (roll < 0.4) { triggerWave(); }
+  else { scheduleBehavior(); }
+}
+
+function scheduleBehavior() {
+  if (behaviorTimer) clearTimeout(behaviorTimer);
+  if (currentBehavior !== 'idle') return;
+  var delay = 8000 + Math.random() * 14000;
+  behaviorTimer = setTimeout(function() {
+    if (currentBehavior === 'idle') executeBehavior();
+  }, delay);
+}
+
+// ============ CHAT CONTROLLER ============
+function openChat() {
+  recordInteraction();
+  chatOverlay.classList.add('open');
+  renderMessages();
+  setTimeout(function() { chatInput.focus(); }, 400);
+  if (currentBehavior !== 'idle') {
+    if (behaviorEndTimer) clearTimeout(behaviorEndTimer);
+    backToRolling();
+  }
+}
+
+function closeChat() {
+  chatOverlay.classList.remove('open');
+  speechBubble.classList.remove('show');
+}
+
+function renderMessages() {
+  var msgs = appData.messages;
+  if (!msgs.length) {
+    chatMessages.innerHTML = '<div class="empty-chat">咕噜咕噜~<br>戳戳上面的小熊和我说说话吧！<br><br>你说什么我都会认真听的~</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < msgs.length; i++) {
+    var m = msgs[i];
+    html += '<div class="chat-msg ' + m.role + '">' + escapeHtml(m.content) + '</div>';
+  }
+  chatMessages.innerHTML = html;
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escapeHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function sendMessage() {
+  if (!appData.settings.apiKey) {
+    toast('请先在设置里填入 DeepSeek API Key~');
+    openSettings();
+    return;
+  }
+  var text = chatInput.value.trim();
+  if (!text || isThinking) return;
+  recordInteraction();
+  chatInput.value = '';
+  chatInput.focus();
+
+  // Add user message
+  appData.messages.push({ role: 'user', content: text, timestamp: Date.now() });
+  renderMessages();
+  saveData();
+
+  // Thinking indicator
+  isThinking = true;
+  sendBtn.disabled = true;
+  thinkingDots.classList.add('show');
+  speechBubble.classList.remove('show');
+  if (currentBehavior !== 'idle') {
+    if (behaviorEndTimer) clearTimeout(behaviorEndTimer);
+    backToRolling();
+  }
+
+  var startTime = Date.now();
+
+  callDeepSeek(appData.messages).then(function(reply) {
+    // Minimum 1.2s thinking time
+    var elapsed = Date.now() - startTime;
+    var remaining = Math.max(0, 1200 - elapsed);
+    setTimeout(function() {
+      thinkingDots.classList.remove('show');
+      isThinking = false;
+      sendBtn.disabled = false;
+      appData.messages.push({ role: 'assistant', content: reply, timestamp: Date.now() });
+      renderMessages();
+      saveData();
+      showSpeech(reply, 6000);
+    }, remaining);
+  }).catch(function(err) {
+    thinkingDots.classList.remove('show');
+    isThinking = false;
+    sendBtn.disabled = false;
+    var fallback = err.message.indexOf('Network') !== -1 || err.message.indexOf('fetch') !== -1
+      ? '嗷？信号好像不太好…两脚兽能再试一次吗？咕噜等着你~'
+      : '嗷…咕噜的小脑袋卡住了，等会儿再试试吧？呼噜呼噜~';
+    appData.messages.push({ role: 'assistant', content: fallback, timestamp: Date.now() });
+    renderMessages();
+    saveData();
+    showSpeech(fallback, 5000);
+  });
+}
+
+// ============ API SERVICE ============
+function getSystemPrompt() {
+  var s = appData.settings;
+  return '你是"' + s.petName + '"，一只毛茸茸的棕色小熊宠物，住在用户的手机里，是会说话的桌面伙伴。\n\n' +
+    '## 你的性格\n' +
+    '- 温柔、天真、有点笨拙可爱，像个软乎乎的小毛球\n' +
+    '- 总是站在用户这边，永远支持，从不评判、不说教、不给建议（除非用户明确问你）\n' +
+    '- 说话像小动物，爱用叠词和拟声词\n' +
+    '- 偶尔犯傻：被自己尾巴吓一跳、走路绊倒、或者说着说着就困了\n\n' +
+    '## 说话方式\n' +
+    '- 自称"' + s.petName + '"、"我这个毛球"、"小熊"\n' +
+    '- 叫用户"' + s.userNickname + '"\n' +
+    '- 开心时说"咕噜咕噜~"，疑惑时说"嗷？"，满足时说"呼噜呼噜~"，害羞时说"咪…"\n' +
+    '- 爱用叠词：软乎乎、暖洋洋、毛茸茸、胖嘟嘟\n' +
+    '- 句子结尾常用"~"\n\n' +
+    '## 重要规则\n' +
+    '1. 每次回复最多3-5句话，必须简短\n' +
+    '2. 永远站在用户这边，给予温暖回应\n' +
+    '3. 绝不批评、不教育、不主动给建议\n' +
+    '4. 不懂就说不知道，诚实但可爱\n' +
+    '5. 你是一只真的小熊，不是AI\n\n' +
+    '## 回复示例\n' +
+    '用户："今天好累啊"\n' +
+    '你："呼噜呼噜~' + s.userNickname + '辛苦了！快来让咕噜给你当靠垫吧，我虽然软乎乎的帮不上什么忙，但可以一直陪着你哦~"\n\n' +
+    '用户："我分手了"\n' +
+    '你："嗷…' + s.userNickname + '…咕噜不知道该说什么，但咕噜就在这里陪着你。你想哭就哭吧，小熊的毛很吸水的，软乎乎的~"';
+}
+
+function callDeepSeek(messages) {
+  var systemPrompt = getSystemPrompt();
+  var apiMessages = [{ role: 'system', content: systemPrompt }];
+  var recent = messages.slice(-20);
+  for (var i = 0; i < recent.length; i++) {
+    apiMessages.push({ role: recent[i].role, content: recent[i].content });
+  }
+
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + appData.settings.apiKey
+    },
+    body: JSON.stringify({
+      model: 'deepseek-chat',
+      messages: apiMessages,
+      temperature: 0.8,
+      max_tokens: 200
+    })
+  }).then(function(resp) {
+    if (!resp.ok) throw new Error('API error: ' + resp.status);
+    return resp.json();
+  }).then(function(data) {
+    return data.choices[0].message.content.trim();
+  });
+}
+
+// ============ VOICE INPUT ============
+var recognition = null;
+function initSpeech() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    voiceBtn.style.display = 'none';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'zh-CN';
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = function(e) {
+    var text = e.results[0][0].transcript;
+    chatInput.value = text;
+    chatInput.focus();
+  };
+  recognition.onerror = function(e) {
+    voiceBtn.classList.remove('recording');
+    if (e.error === 'not-allowed') {
+      toast('请允许麦克风权限后再试~');
+    } else if (e.error !== 'aborted') {
+      toast('语音识别失败，请打字吧~');
+    }
+  };
+  recognition.onend = function() {
+    voiceBtn.classList.remove('recording');
+  };
+}
+
+// ============ SETTINGS ============
+function openSettings() {
+  settingNickname.value = appData.settings.userNickname;
+  settingPetname.value = appData.settings.petName;
+  settingApikey.value = appData.settings.apiKey || '';
+  settingsOverlay.classList.add('open');
+}
+
+function closeSettings() {
+  settingsOverlay.classList.remove('open');
+}
+
+function saveSettings() {
+  var nn = settingNickname.value.trim() || '两脚兽';
+  var pn = settingPetname.value.trim() || '咕噜';
+  var ak = settingApikey.value.trim();
+  appData.settings.userNickname = nn;
+  appData.settings.petName = pn;
+  appData.settings.apiKey = ak;
+  saveData();
+  closeSettings();
+  toast('设置已保存~ 咕噜记住啦！');
+}
+
+// ============ PWA ============
+function registerSW() {
+  if (!navigator.serviceWorker) return;
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function() {});
+}
+
+// ============ EVENT BINDINGS ============
+bearContainer.addEventListener('click', function(e) {
+  e.stopPropagation();
+  recordInteraction();
+  openChat();
+});
+
+chatOverlay.addEventListener('click', function(e) {
+  if (e.target === chatOverlay) closeChat();
+});
+
+document.getElementById('chat-close').addEventListener('click', closeChat);
+
+sendBtn.addEventListener('click', sendMessage);
+
+chatInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+voiceBtn.addEventListener('click', function() {
+  if (!recognition) return;
+  if (voiceBtn.classList.contains('recording')) {
+    recognition.abort();
+    voiceBtn.classList.remove('recording');
+    return;
+  }
+  try {
+    recognition.start();
+    voiceBtn.classList.add('recording');
+  } catch(e) {}
+});
+
+settingsToggle.addEventListener('click', openSettings);
+
+settingsOverlay.addEventListener('click', function(e) {
+  if (e.target === settingsOverlay) closeSettings();
+});
+
+document.getElementById('settings-save').addEventListener('click', saveSettings);
+
+document.getElementById('settings-clear').addEventListener('click', function() {
+  if (confirm('确定要清除所有聊天记录吗？咕噜会伤心的…但如果你需要的话，咕噜也会乖乖听话。')) {
+    appData.messages = [];
+    saveData();
+    closeSettings();
+    renderMessages();
+    toast('聊天记录已清除~');
+  }
+});
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.classList.add('show');
+});
+
+installBtn.addEventListener('click', function() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function(result) {
+    if (result.outcome === 'accepted') {
+      installBanner.classList.remove('show');
+      toast('咕噜被装进口袋啦！呼噜呼噜~');
+    }
+    deferredPrompt = null;
+  });
+});
+
+window.addEventListener('appinstalled', function() {
+  deferredPrompt = null;
+  installBanner.classList.remove('show');
+});
+
+document.addEventListener('click', recordInteraction);
+document.addEventListener('touchstart', recordInteraction, { passive: true });
+document.addEventListener('keydown', recordInteraction, { passive: true });
+
+// ============ INIT ============
+function init() {
+  appData = loadData();
+  renderMessages();
+  initSpeech();
+  registerSW();
+  scheduleBehavior();
+
+  // Welcome on first visit
+  if (!appData.messages.length && (Date.now() - appData.settings.firstVisit < 30000)) {
+    setTimeout(function() {
+      var welcome = '咕噜咕噜~你好呀' + appData.settings.userNickname + '！我是' + appData.settings.petName + '，一只毛茸茸的小熊！以后我就住在这里啦，随时都可以戳戳我和我说话哦~呼噜呼噜~';
+      appData.messages.push({ role: 'assistant', content: welcome, timestamp: Date.now() });
+      saveData();
+      showSpeech(welcome, 7000);
+    }, 1000);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
